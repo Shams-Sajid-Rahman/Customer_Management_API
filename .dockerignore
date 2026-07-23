@@ -1,0 +1,14 @@
+# Keep the build context small and avoid leaking local/host-only files into the image.
+node_modules/
+npm-debug.log
+.env
+uploads/*
+!uploads/.gitkeep
+coverage/
+.git/
+.gitignore
+*.log
+.DS_Store
+Dockerfile
+docker-compose.yml
+.dockerignore

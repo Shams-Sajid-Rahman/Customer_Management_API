@@ -1,0 +1,60 @@
+# Single-command bring-up: `docker-compose up --build`.
+# The api container waits for MySQL to be healthy, syncs the schema via Prisma
+# db push, then starts — no manual migration step required.
+
+services:
+  mysql:
+    image: mysql:8
+    # These MYSQL_* vars make the official image create the database and an
+    # application user (granted full rights on that database) on first boot.
+    # Values come from the environment (or a local .env file) with dev-only
+    # defaults, so nothing is hardcoded: override them by exporting the vars or
+    # editing .env — and in a real deployment supply them via secrets, never
+    # committing real credentials.
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpassword}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-customer_management}
+      MYSQL_USER: ${MYSQL_USER:-appuser}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-apppassword}
+    # Named volume so the data survives container restarts / recreation.
+    volumes:
+      - mysql_data:/var/lib/mysql
+    # Expose to the host on 3307 (not 3306) to avoid clashing with a local MySQL.
+    ports:
+      - "3307:3306"
+    # The api service waits on THIS healthcheck (condition: service_healthy).
+    # mysqladmin ping succeeds only once the server is truly ready to accept auth'd
+    # connections. CMD-SHELL so the $$-escaped env var is expanded by the shell.
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  api:
+    build: .
+    # Don't start the app until MySQL reports healthy — prevents a boot-time race.
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      # Host/port used by docker-entrypoint.sh's nc wait loop.
+      DB_HOST: mysql
+      DB_PORT: 3306
+      # Prisma connection string — points at the mysql service by its compose name.
+      # Built from the SAME substituted vars as the mysql service so they always
+      # match, with the same dev-only defaults (no hardcoded credentials).
+      DATABASE_URL: "mysql://${MYSQL_USER:-appuser}:${MYSQL_PASSWORD:-apppassword}@mysql:3306/${MYSQL_DATABASE:-customer_management}"
+      UPLOAD_DIR: uploads
+    # Persist uploaded files on the host so they survive container recreation.
+    # UPLOAD_DIR=uploads resolves to /app/uploads inside the container.
+    volumes:
+      - ./uploads:/app/uploads
+    ports:
+      - "3000:3000"
+
+volumes:
+  mysql_data:

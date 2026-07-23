@@ -1,0 +1,6 @@
+# Normalize line endings across platforms.
+* text=auto
+
+# Shell scripts must stay LF so they run correctly inside Linux containers,
+# regardless of the OS the repo is cloned/authored on.
+*.sh text eol=lf

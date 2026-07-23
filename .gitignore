@@ -1,0 +1,17 @@
+# Dependencies
+node_modules/
+
+# Environment secrets (only .env.example is committed)
+.env
+
+# Uploaded files — keep the folder tracked via .gitkeep, ignore its contents.
+# We never want user-uploaded documents in version control.
+uploads/*
+!uploads/.gitkeep
+
+# Test coverage output
+coverage/
+
+# Logs / OS noise
+*.log
+.DS_Store
