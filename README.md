@@ -296,7 +296,7 @@ Jest + Supertest, **69 tests across five suites**, all runnable with **no live d
 
 ## 10. AI Tools Used
 
-Built with **Claude Code** (Anthropic's Claude, Opus) as an agentic pair-programming assistant, implementing the project one layer at a time.
+Built with **Claude Code, ChatGPT, Google Gemini** as an agentic pair-programming assistant, implementing the project one layer at a time.
 
 **Sample prompts.** A few representative prompts from the build:
 
